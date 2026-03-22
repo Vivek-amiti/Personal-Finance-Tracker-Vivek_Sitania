@@ -1,0 +1,61 @@
+# -----------------------------
+# OS / Editor
+# -----------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# -----------------------------
+# Logs / temp
+# -----------------------------
+*.log
+*.err
+*.tmp
+*.temp
+*.pid
+
+# -----------------------------
+# Node / Frontend
+# -----------------------------
+**/node_modules/
+**/dist/
+**/dist-ssr/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# -----------------------------
+# .NET / Backend
+# -----------------------------
+**/bin/
+**/obj/
+*.rsuser
+*.nupkg
+TestResults/
+coverage/
+coverage-report/
+
+# -----------------------------
+# Secrets / local config
+# -----------------------------
+.env
+.env.*
+!.env.example
+!.env*.example
+backend/appsettings.Development.json
+backend/appsettings.Local.json
+
+# -----------------------------
+# Misc
+# -----------------------------
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
