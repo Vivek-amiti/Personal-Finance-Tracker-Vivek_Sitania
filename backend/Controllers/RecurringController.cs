@@ -5,12 +5,13 @@ using PersonalFinanceTracker.Api.Common;
 using PersonalFinanceTracker.Api.Data;
 using PersonalFinanceTracker.Api.DTOs.Recurring;
 using PersonalFinanceTracker.Api.Entities;
+using PersonalFinanceTracker.Api.Services;
 
 namespace PersonalFinanceTracker.Api.Controllers;
 
 [Authorize]
 [Route("api/[controller]")]
-public class RecurringController(AppDbContext context) : ApiControllerBase
+public class RecurringController(AppDbContext context, IAccountAccessService accountAccessService) : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyCollection<RecurringTransactionResponse>>> GetAll()
@@ -20,11 +21,13 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
             return Unauthorized();
         }
 
+        var accessibleAccountIds = await accountAccessService.GetAccessibleAccountIdsAsync(userId);
+
         var recurring = await context.RecurringTransactions
             .AsNoTracking()
             .Include(x => x.Account)
             .Include(x => x.Category)
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId || (x.AccountId.HasValue && accessibleAccountIds.Contains(x.AccountId.Value)))
             .OrderBy(x => x.NextRunDate)
             .ThenBy(x => x.Title)
             .ToListAsync();
@@ -88,10 +91,15 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
         var recurring = await context.RecurringTransactions
             .Include(x => x.Account)
             .Include(x => x.Category)
-            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
+            .FirstOrDefaultAsync(x => x.Id == id);
         if (recurring is null)
         {
             return NotFound();
+        }
+
+        if (!await CanManageRecurringAsync(userId, recurring))
+        {
+            return Forbid();
         }
 
         recurring.Title = request.Title.Trim();
@@ -121,10 +129,15 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
             return Unauthorized();
         }
 
-        var recurring = await context.RecurringTransactions.FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
+        var recurring = await context.RecurringTransactions.FirstOrDefaultAsync(x => x.Id == id);
         if (recurring is null)
         {
             return NotFound();
+        }
+
+        if (!await CanManageRecurringAsync(userId, recurring))
+        {
+            return Forbid();
         }
 
         context.RecurringTransactions.Remove(recurring);
@@ -144,10 +157,15 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
         var recurring = await context.RecurringTransactions
             .Include(x => x.Account)
             .Include(x => x.Category)
-            .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
+            .FirstOrDefaultAsync(x => x.Id == id);
         if (recurring is null)
         {
             return NotFound();
+        }
+
+        if (!await CanManageRecurringAsync(userId, recurring))
+        {
+            return Forbid();
         }
 
         recurring.IsPaused = request.IsPaused;
@@ -175,8 +193,8 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
 
         if (request.AccountId.HasValue)
         {
-            var accountExists = await context.Accounts.AnyAsync(x => x.Id == request.AccountId.Value && x.UserId == userId);
-            if (!accountExists)
+            var canEdit = await accountAccessService.CanEditAccountAsync(userId, request.AccountId.Value);
+            if (!canEdit)
             {
                 return NotFound(new { message = "Account not found." });
             }
@@ -194,6 +212,17 @@ public class RecurringController(AppDbContext context) : ApiControllerBase
         }
 
         return null;
+    }
+
+    private async Task<bool> CanManageRecurringAsync(Guid userId, RecurringTransaction recurring)
+    {
+        if (recurring.UserId == userId)
+        {
+            return true;
+        }
+
+        return recurring.AccountId.HasValue &&
+               await accountAccessService.CanEditAccountAsync(userId, recurring.AccountId.Value);
     }
 
     private static RecurringTransactionResponse MapToResponse(RecurringTransaction item)

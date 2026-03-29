@@ -5,12 +5,13 @@ using PersonalFinanceTracker.Api.Common;
 using PersonalFinanceTracker.Api.Data;
 using PersonalFinanceTracker.Api.DTOs.Goals;
 using PersonalFinanceTracker.Api.Entities;
+using PersonalFinanceTracker.Api.Services;
 
 namespace PersonalFinanceTracker.Api.Controllers;
 
 [Authorize]
 [Route("api/[controller]")]
-public class GoalsController(AppDbContext context) : ApiControllerBase
+public class GoalsController(AppDbContext context, IAccountAccessService accountAccessService) : ApiControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyCollection<GoalResponse>>> GetAll()
@@ -127,10 +128,15 @@ public class GoalsController(AppDbContext context) : ApiControllerBase
             return BadRequest(new { message = "Source account is required for goal contribution." });
         }
 
-        var account = await context.Accounts.FirstOrDefaultAsync(x => x.Id == accountId && x.UserId == userId);
+        var account = await context.Accounts.FirstOrDefaultAsync(x => x.Id == accountId);
         if (account is null)
         {
             return NotFound(new { message = "Source account not found." });
+        }
+
+        if (!await accountAccessService.CanEditAccountAsync(userId, account.Id))
+        {
+            return Forbid();
         }
 
         if (account.CurrentBalance < request.Amount)
@@ -198,10 +204,15 @@ public class GoalsController(AppDbContext context) : ApiControllerBase
             return BadRequest(new { message = "Destination account is required for goal withdrawal." });
         }
 
-        var account = await context.Accounts.FirstOrDefaultAsync(x => x.Id == accountId && x.UserId == userId);
+        var account = await context.Accounts.FirstOrDefaultAsync(x => x.Id == accountId);
         if (account is null)
         {
             return NotFound(new { message = "Destination account not found." });
+        }
+
+        if (!await accountAccessService.CanEditAccountAsync(userId, account.Id))
+        {
+            return Forbid();
         }
 
         var now = DateTime.UtcNow;
@@ -252,7 +263,7 @@ public class GoalsController(AppDbContext context) : ApiControllerBase
 
         if (request.LinkedAccountId.HasValue)
         {
-            var linkedAccountExists = await context.Accounts.AnyAsync(x => x.Id == request.LinkedAccountId.Value && x.UserId == userId);
+            var linkedAccountExists = await accountAccessService.CanViewAccountAsync(userId, request.LinkedAccountId.Value);
             if (!linkedAccountExists)
             {
                 return NotFound(new { message = "Linked account not found." });

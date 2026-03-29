@@ -35,3 +35,36 @@ public enum RecurringFrequency
     Monthly,
     Yearly
 }
+
+public enum AccountMemberRole
+{
+    Owner,
+    Editor,
+    Viewer
+}
+
+public enum RuleField
+{
+    Merchant,
+    Amount,
+    Category,
+    Type,
+    Note
+}
+
+public enum RuleOperator
+{
+    Equals,
+    Contains,
+    StartsWith,
+    EndsWith,
+    GreaterThan,
+    LessThan
+}
+
+public enum RuleActionType
+{
+    SetCategory,
+    AddTag,
+    TriggerAlert
+}

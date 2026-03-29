@@ -1,5 +1,5 @@
 import { apiClient } from "./apiClient";
-import type { Account, AccountType } from "../types/models";
+import type { Account, AccountMember, AccountMemberRole, AccountType } from "../types/models";
 
 export type CreateAccountRequest = {
   name: string;
@@ -28,5 +28,25 @@ export async function createAccount(payload: CreateAccountRequest) {
 
 export async function transferBetweenAccounts(payload: TransferRequest) {
   const response = await apiClient.post<{ message: string; transactionId: string }>("/accounts/transfer", payload);
+  return response.data;
+}
+
+export type InviteAccountMemberRequest = {
+  email: string;
+  role: AccountMemberRole;
+};
+
+export async function getAccountMembers(accountId: string) {
+  const response = await apiClient.get<AccountMember[]>(`/accounts/${accountId}/members`);
+  return response.data;
+}
+
+export async function inviteAccountMember(accountId: string, payload: InviteAccountMemberRequest) {
+  const response = await apiClient.post<AccountMember>(`/accounts/${accountId}/invite`, payload);
+  return response.data;
+}
+
+export async function updateAccountMemberRole(accountId: string, userId: string, role: AccountMemberRole) {
+  const response = await apiClient.put<AccountMember>(`/accounts/${accountId}/members/${userId}`, { role });
   return response.data;
 }

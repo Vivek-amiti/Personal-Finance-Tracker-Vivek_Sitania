@@ -5,12 +5,13 @@ using PersonalFinanceTracker.Api.Common;
 using PersonalFinanceTracker.Api.Data;
 using PersonalFinanceTracker.Api.DTOs.Dashboard;
 using PersonalFinanceTracker.Api.Entities;
+using PersonalFinanceTracker.Api.Services;
 
 namespace PersonalFinanceTracker.Api.Controllers;
 
 [Authorize]
 [Route("api/[controller]")]
-public class DashboardController(AppDbContext context) : ApiControllerBase
+public class DashboardController(AppDbContext context, IAccountAccessService accountAccessService) : ApiControllerBase
 {
     [HttpGet("summary")]
     public async Task<ActionResult<DashboardSummaryResponse>> GetSummary()
@@ -23,11 +24,27 @@ public class DashboardController(AppDbContext context) : ApiControllerBase
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var accessibleAccountIds = await accountAccessService.GetAccessibleAccountIdsAsync(userId);
+
+        if (accessibleAccountIds.Count == 0)
+        {
+            return Ok(new DashboardSummaryResponse(
+                0,
+                0,
+                0,
+                [],
+                [],
+                [],
+                [],
+                [],
+                []));
+        }
 
         var monthlyTransactions = await context.Transactions
             .AsNoTracking()
             .Where(x =>
-                x.UserId == userId &&
+                (accessibleAccountIds.Contains(x.AccountId) ||
+                 (x.DestinationAccountId.HasValue && accessibleAccountIds.Contains(x.DestinationAccountId.Value))) &&
                 x.TransactionDate >= monthStart &&
                 x.TransactionDate <= monthEnd)
             .ToListAsync();
@@ -42,7 +59,7 @@ public class DashboardController(AppDbContext context) : ApiControllerBase
 
         var netBalance = await context.Accounts
             .AsNoTracking()
-            .Where(x => x.UserId == userId)
+            .Where(x => accessibleAccountIds.Contains(x.Id))
             .SumAsync(x => x.CurrentBalance);
 
         var budgetRows = await context.Budgets
@@ -100,7 +117,8 @@ public class DashboardController(AppDbContext context) : ApiControllerBase
         var trendRows = await context.Transactions
             .AsNoTracking()
             .Where(x =>
-                x.UserId == userId &&
+                (accessibleAccountIds.Contains(x.AccountId) ||
+                 (x.DestinationAccountId.HasValue && accessibleAccountIds.Contains(x.DestinationAccountId.Value))) &&
                 x.Type != TransactionType.Transfer &&
                 x.TransactionDate >= trendStartMonth &&
                 x.TransactionDate <= monthEnd)
@@ -162,7 +180,9 @@ public class DashboardController(AppDbContext context) : ApiControllerBase
             .AsNoTracking()
             .Include(x => x.Account)
             .Include(x => x.Category)
-            .Where(x => x.UserId == userId)
+            .Where(x =>
+                accessibleAccountIds.Contains(x.AccountId) ||
+                (x.DestinationAccountId.HasValue && accessibleAccountIds.Contains(x.DestinationAccountId.Value)))
             .OrderByDescending(x => x.TransactionDate)
             .ThenByDescending(x => x.CreatedAt)
             .Take(8)
@@ -179,7 +199,7 @@ public class DashboardController(AppDbContext context) : ApiControllerBase
         var upcomingRecurring = await context.RecurringTransactions
             .AsNoTracking()
             .Where(x =>
-                x.UserId == userId &&
+                (x.UserId == userId || (x.AccountId.HasValue && accessibleAccountIds.Contains(x.AccountId.Value))) &&
                 !x.IsPaused &&
                 x.NextRunDate >= today &&
                 x.NextRunDate <= today.AddDays(14))

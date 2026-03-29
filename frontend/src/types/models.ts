@@ -2,6 +2,10 @@ export type TransactionKind = "Income" | "Expense" | "Transfer";
 export type AccountType = "BankAccount" | "CreditCard" | "CashWallet" | "SavingsAccount";
 export type CategoryType = "Income" | "Expense";
 export type RecurringFrequency = "Daily" | "Weekly" | "Monthly" | "Yearly";
+export type AccountMemberRole = "Owner" | "Editor" | "Viewer";
+export type RuleField = "Merchant" | "Amount" | "Category" | "Type" | "Note";
+export type RuleOperator = "Equals" | "Contains" | "StartsWith" | "EndsWith" | "GreaterThan" | "LessThan";
+export type RuleActionType = "SetCategory" | "AddTag" | "TriggerAlert";
 
 export type AuthResponse = {
   accessToken: string;
@@ -23,6 +27,15 @@ export type Account = {
   institutionName?: string | null;
   createdAt: string;
   lastUpdatedAt: string;
+  currentUserRole?: AccountMemberRole;
+};
+
+export type AccountMember = {
+  userId: string;
+  email: string;
+  displayName?: string | null;
+  role: AccountMemberRole;
+  isOwner: boolean;
 };
 
 export type Category = {
@@ -185,4 +198,84 @@ export type SavingsProgressItem = {
   progressPercent: number;
   status: GoalStatus;
   targetDate?: string | null;
+};
+
+export type ForecastMonth = {
+  currentBalance: number;
+  forecastedEndOfMonthBalance: number;
+  safeToSpend: number;
+  expectedRecurringIncome: number;
+  expectedRecurringExpense: number;
+  negativeBalanceLikely: boolean;
+  warning?: string | null;
+};
+
+export type ForecastDailyPoint = {
+  date: string;
+  projectedBalance: number;
+};
+
+export type HealthScoreBreakdown = {
+  savingsRateScore: number;
+  expenseStabilityScore: number;
+  budgetAdherenceScore: number;
+  cashBufferScore: number;
+};
+
+export type HealthScore = {
+  score: number;
+  breakdown: HealthScoreBreakdown;
+  suggestions: string[];
+};
+
+export type InsightItem = {
+  type: string;
+  title: string;
+  message: string;
+  severity: string;
+};
+
+export type RuleCondition = {
+  field: RuleField;
+  operator: RuleOperator;
+  value: string;
+};
+
+export type RuleAction = {
+  type: RuleActionType;
+  value: string;
+};
+
+export type Rule = {
+  id: string;
+  name: string;
+  condition: RuleCondition;
+  action: RuleAction;
+  isActive: boolean;
+  priority: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TrendsReport = {
+  incomeExpenseTrend: IncomeExpenseTrendItem[];
+  savingsRateTrend: Array<{
+    year: number;
+    month: number;
+    savingsRate: number;
+  }>;
+  categoryTrends: Array<{
+    categoryName: string;
+    points: Array<{
+      year: number;
+      month: number;
+      amount: number;
+    }>;
+  }>;
+};
+
+export type NetWorthPoint = {
+  year: number;
+  month: number;
+  netWorth: number;
 };

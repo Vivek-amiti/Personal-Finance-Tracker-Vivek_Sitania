@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -17,8 +17,9 @@ import {
   downloadTransactionsCsv,
   getAccountBalanceTrendReport,
   getCategorySpendReport,
-  getIncomeVsExpenseReport,
+  getNetWorthReport,
   getSavingsProgressReport,
+  getTrendsReport,
 } from "../services/reportsApi";
 import { getAccounts } from "../services/accountsApi";
 import { getCategories } from "../services/categoriesApi";
@@ -36,6 +37,14 @@ export function ReportsPage() {
   const dateValidationError =
     fromDate && toDate && fromDate > toDate ? "From date cannot be after To date." : null;
 
+  const queryParams = {
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
+    accountId: accountId || undefined,
+    categoryId: categoryId || undefined,
+    type: type || undefined,
+  };
+
   const accountsQuery = useQuery({
     queryKey: ["accounts"],
     queryFn: getAccounts,
@@ -47,25 +56,18 @@ export function ReportsPage() {
   });
 
   const categorySpendQuery = useQuery({
-    queryKey: ["report-category-spend", fromDate, toDate, accountId, categoryId, type],
-    queryFn: () =>
-      getCategorySpendReport({
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-        accountId: accountId || undefined,
-        categoryId: categoryId || undefined,
-        type: type || undefined,
-      }),
+    queryKey: ["report-category-spend", queryParams],
+    queryFn: () => getCategorySpendReport(queryParams),
   });
 
-  const incomeExpenseQuery = useQuery({
-    queryKey: ["report-income-expense", fromDate, toDate, type],
-    queryFn: () =>
-      getIncomeVsExpenseReport({
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-        type: type || undefined,
-      }),
+  const trendsQuery = useQuery({
+    queryKey: ["report-trends", queryParams],
+    queryFn: () => getTrendsReport(queryParams),
+  });
+
+  const netWorthQuery = useQuery({
+    queryKey: ["report-net-worth", fromDate, toDate],
+    queryFn: () => getNetWorthReport({ fromDate: fromDate || undefined, toDate: toDate || undefined }),
   });
 
   const accountTrendQuery = useQuery({
@@ -80,14 +82,7 @@ export function ReportsPage() {
 
   async function exportCsv() {
     try {
-      const blob = await downloadTransactionsCsv({
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-        type: type || undefined,
-        accountId: accountId || undefined,
-        categoryId: categoryId || undefined,
-      });
-
+      const blob = await downloadTransactionsCsv(queryParams);
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -108,68 +103,111 @@ export function ReportsPage() {
     }
   }
 
-  const categoryChartData = (categorySpendQuery.data ?? []).map((item) => ({
-    category: item.categoryName,
-    amount: item.totalAmount,
-  }));
+  const categoryChartData = useMemo(
+    () =>
+      (categorySpendQuery.data ?? []).map((item) => ({
+        category: item.categoryName,
+        amount: item.totalAmount,
+      })),
+    [categorySpendQuery.data],
+  );
 
-  const incomeExpenseChartData = (incomeExpenseQuery.data ?? []).map((item) => ({
-    period: `${item.month}/${item.year}`,
-    income: item.income,
-    expense: item.expense,
-    net: item.net,
-  }));
+  const incomeExpenseChartData = useMemo(
+    () =>
+      (trendsQuery.data?.incomeExpenseTrend ?? []).map((item) => ({
+        period: `${item.month}/${item.year}`,
+        income: item.income,
+        expense: item.expense,
+        net: item.net,
+      })),
+    [trendsQuery.data?.incomeExpenseTrend],
+  );
+
+  const savingsRateChartData = useMemo(
+    () =>
+      (trendsQuery.data?.savingsRateTrend ?? []).map((item) => ({
+        period: `${item.month}/${item.year}`,
+        savingsRate: item.savingsRate,
+      })),
+    [trendsQuery.data?.savingsRateTrend],
+  );
+
+  const netWorthChartData = useMemo(
+    () =>
+      (netWorthQuery.data ?? []).map((point) => ({
+        period: `${point.month}/${point.year}`,
+        netWorth: point.netWorth,
+      })),
+    [netWorthQuery.data],
+  );
+
+  const topCategoryTrend = trendsQuery.data?.categoryTrends?.[0];
+  const topCategoryTrendData = useMemo(
+    () =>
+      (topCategoryTrend?.points ?? []).map((point) => ({
+        period: `${point.month}/${point.year}`,
+        amount: point.amount,
+      })),
+    [topCategoryTrend?.points],
+  );
 
   return (
     <>
-      <PageHeader title="Reports" subtitle="Filter, analyze, and export spend and balance trends." />
+      <PageHeader title="Reports" subtitle="Deep analysis across spend patterns, savings trend, and net worth." />
 
-      <article className="card" style={{ marginBottom: 14 }}>
-        <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-          <input
-            className="search-input"
-            type="date"
-            value={fromDate}
-            onChange={(event) => setFromDate(event.target.value)}
-          />
-          <input
-            className="search-input"
-            type="date"
-            value={toDate}
-            onChange={(event) => setToDate(event.target.value)}
-          />
-          <select className="search-input" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-            <option value="">All Accounts</option>
-            {(accountsQuery.data ?? []).map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
-          <select className="search-input" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-            <option value="">All Categories</option>
-            {(categoriesQuery.data ?? []).map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-          <select className="search-input" value={type} onChange={(event) => setType(event.target.value as "" | TransactionKind)}>
-            <option value="">All Types</option>
-            <option value="Income">Income</option>
-            <option value="Expense">Expense</option>
-            <option value="Transfer">Transfer</option>
-          </select>
-          <button type="button" className="primary-btn" onClick={exportCsv} disabled={Boolean(dateValidationError)}>
-            Export CSV
-          </button>
+      <article className="card" style={{ marginBottom: 16 }}>
+        <div className="form-grid">
+          <label className="field">
+            <span>From Date</span>
+            <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
+          </label>
+          <label className="field">
+            <span>To Date</span>
+            <input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
+          </label>
+          <label className="field">
+            <span>Account</span>
+            <select value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+              <option value="">All Accounts</option>
+              {(accountsQuery.data ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Category</span>
+            <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+              <option value="">All Categories</option>
+              {(categoriesQuery.data ?? []).map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Type</span>
+            <select value={type} onChange={(event) => setType(event.target.value as "" | TransactionKind)}>
+              <option value="">All Types</option>
+              <option value="Income">Income</option>
+              <option value="Expense">Expense</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </label>
+          <div className="button-row">
+            <button type="button" className="primary-btn" onClick={exportCsv} disabled={Boolean(dateValidationError)}>
+              Export CSV
+            </button>
+          </div>
         </div>
         {dateValidationError ? <p className="validation-error">{dateValidationError}</p> : null}
       </article>
 
       <section className="grid-two">
         <article className="card">
-          <h3>Category Spend</h3>
+          <h3 style={{ marginTop: 0 }}>Category Spend</h3>
           {categoryChartData.length === 0 ? (
             <p className="page-subtitle">No category spend data for selected range.</p>
           ) : (
@@ -188,7 +226,7 @@ export function ReportsPage() {
         </article>
 
         <article className="card">
-          <h3>Income vs Expense</h3>
+          <h3 style={{ marginTop: 0 }}>Income vs Expense</h3>
           {incomeExpenseChartData.length === 0 ? (
             <p className="page-subtitle">No trend data for selected range.</p>
           ) : (
@@ -210,30 +248,91 @@ export function ReportsPage() {
         </article>
       </section>
 
-      <article className="card table-wrap" style={{ marginTop: 14 }}>
-        <h3>Account Balance Trend</h3>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Account</th>
-              <th>Balance</th>
-              <th>As Of</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(accountTrendQuery.data ?? []).map((item) => (
-              <tr key={item.accountId}>
-                <td>{item.accountName}</td>
-                <td>{formatCurrency(item.balance)}</td>
-                <td>{item.asOfDate}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </article>
+      <section className="grid-two" style={{ marginTop: 16 }}>
+        <article className="card">
+          <h3 style={{ marginTop: 0 }}>Savings Rate Trend</h3>
+          {savingsRateChartData.length === 0 ? (
+            <p className="page-subtitle">No savings rate trend for selected range.</p>
+          ) : (
+            <div className="chart-panel">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={savingsRateChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="period" />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => `${value}%`} />
+                  <Bar dataKey="savingsRate" fill="#00b894" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </article>
 
-      <article className="card table-wrap" style={{ marginTop: 14 }}>
-        <h3>Savings Progress</h3>
+        <article className="card">
+          <h3 style={{ marginTop: 0 }}>Net Worth</h3>
+          {netWorthChartData.length === 0 ? (
+            <p className="page-subtitle">No net worth data available.</p>
+          ) : (
+            <div className="chart-panel">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={netWorthChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="period" />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => formatCurrency(Number(value))} />
+                  <Line type="monotone" dataKey="netWorth" stroke="#11698e" strokeWidth={3} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </article>
+      </section>
+
+      <section className="grid-two" style={{ marginTop: 16 }}>
+        <article className="card">
+          <h3 style={{ marginTop: 0 }}>Top Category Trend ({topCategoryTrend?.categoryName ?? "N/A"})</h3>
+          {topCategoryTrendData.length === 0 ? (
+            <p className="page-subtitle">No category trend data available.</p>
+          ) : (
+            <div className="chart-panel">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={topCategoryTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="period" />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => formatCurrency(Number(value))} />
+                  <Line type="monotone" dataKey="amount" stroke="#ff8e3c" strokeWidth={3} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </article>
+
+        <article className="card table-wrap">
+          <h3 style={{ marginTop: 0 }}>Account Balance Snapshot</h3>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Balance</th>
+                <th>As Of</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(accountTrendQuery.data ?? []).map((item) => (
+                <tr key={item.accountId}>
+                  <td>{item.accountName}</td>
+                  <td>{formatCurrency(item.balance)}</td>
+                  <td>{item.asOfDate}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </article>
+      </section>
+
+      <article className="card table-wrap" style={{ marginTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Savings Progress Report</h3>
         {(savingsProgressQuery.data ?? []).length === 0 ? (
           <p className="page-subtitle">No savings goals found.</p>
         ) : (

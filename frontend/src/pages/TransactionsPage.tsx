@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "../components/PageHeader";
 import { TransactionTable } from "../features/transactions/TransactionTable";
@@ -33,6 +33,7 @@ export function TransactionsPage() {
   const [filterSearch, setFilterSearch] = useState("");
   const [filterMinAmount, setFilterMinAmount] = useState("");
   const [filterMaxAmount, setFilterMaxAmount] = useState("");
+  const deferredSearch = useDeferredValue(filterSearch);
 
   const transactionsQuery = useQuery({
     queryKey: [
@@ -42,7 +43,7 @@ export function TransactionsPage() {
       filterType,
       filterAccountId,
       filterCategoryId,
-      filterSearch,
+      deferredSearch,
       filterMinAmount,
       filterMaxAmount,
     ],
@@ -55,7 +56,7 @@ export function TransactionsPage() {
         type: filterType || undefined,
         accountId: filterAccountId || undefined,
         categoryId: filterCategoryId || undefined,
-        search: filterSearch || undefined,
+        search: deferredSearch || undefined,
         minAmount: filterMinAmount ? Number(filterMinAmount) : undefined,
         maxAmount: filterMaxAmount ? Number(filterMaxAmount) : undefined,
       }),

@@ -17,7 +17,8 @@ public sealed record AccountResponse(
     decimal CurrentBalance,
     string? InstitutionName,
     DateTime CreatedAt,
-    DateTime LastUpdatedAt
+    DateTime LastUpdatedAt,
+    AccountMemberRole CurrentUserRole
 );
 
 public sealed record TransferRequest(
@@ -26,4 +27,29 @@ public sealed record TransferRequest(
     decimal Amount,
     DateOnly? Date,
     string? Note
+);
+
+public sealed record InviteMemberRequest(
+    string Email,
+    AccountMemberRole Role
+);
+
+public sealed record AccountMemberResponse(
+    Guid UserId,
+    string Email,
+    string? DisplayName,
+    AccountMemberRole Role,
+    bool IsOwner
+);
+
+public sealed record UpdateMemberRoleRequest(AccountMemberRole Role);
+
+public sealed record AccountActivityResponse(
+    Guid Id,
+    Guid UserId,
+    string Email,
+    string? DisplayName,
+    string Action,
+    string Description,
+    DateTime CreatedAt
 );

@@ -16,6 +16,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IAccountAccessService, AccountAccessService>();
+builder.Services.AddScoped<IRulesEngineService, RulesEngineService>();
+builder.Services.AddScoped<IForecastService, ForecastService>();
+builder.Services.AddScoped<IInsightsService, InsightsService>();
 builder.Services.AddHostedService<RecurringTransactionWorker>();
 
 builder.Services.AddControllers()

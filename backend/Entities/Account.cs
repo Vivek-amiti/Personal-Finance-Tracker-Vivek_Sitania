@@ -16,4 +16,6 @@ public class Account
     public ICollection<FinanceTransaction> SourceTransactions { get; set; } = new List<FinanceTransaction>();
     public ICollection<FinanceTransaction> DestinationTransactions { get; set; } = new List<FinanceTransaction>();
     public ICollection<Goal> LinkedGoals { get; set; } = new List<Goal>();
+    public ICollection<AccountMember> Members { get; set; } = new List<AccountMember>();
+    public ICollection<AccountActivity> Activities { get; set; } = new List<AccountActivity>();
 }

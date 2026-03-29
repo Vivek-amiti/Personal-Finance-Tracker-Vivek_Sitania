@@ -59,3 +59,10 @@ backend/appsettings.Local.json
 *.db
 *.db-shm
 *.db-wal
+
+# -----------------------------
+# Local QA / tests not for repo
+# -----------------------------
+backend/tests/
+qa-*.ps1
+qa-*.json

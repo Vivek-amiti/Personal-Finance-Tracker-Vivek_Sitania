@@ -24,6 +24,7 @@ public class RecurringTransactionWorker(IServiceScopeFactory scopeFactory, ILogg
         {
             using var scope = scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var rulesEngine = scope.ServiceProvider.GetRequiredService<IRulesEngineService>();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var now = DateTime.UtcNow;
 
@@ -76,6 +77,8 @@ public class RecurringTransactionWorker(IServiceScopeFactory scopeFactory, ILogg
                         CreatedAt = now,
                         UpdatedAt = now
                     };
+
+                    await rulesEngine.ApplyRulesAsync(recurring.UserId, transaction, cancellationToken);
 
                     if (recurring.Type == TransactionType.Income)
                     {

@@ -3,7 +3,9 @@ import type {
   AccountBalanceTrendItem,
   CategorySpendItem,
   IncomeExpenseTrendItem,
+  NetWorthPoint,
   SavingsProgressItem,
+  TrendsReport,
   TransactionKind,
 } from "../types/models";
 
@@ -36,6 +38,20 @@ export async function getSavingsProgressReport() {
 
 export async function getAccountBalanceTrendReport() {
   const response = await apiClient.get<AccountBalanceTrendItem[]>("/reports/account-balance-trend");
+  return response.data;
+}
+
+export async function getTrendsReport(query: ReportQuery) {
+  const response = await apiClient.get<TrendsReport>("/reports/trends", {
+    params: query,
+  });
+  return response.data;
+}
+
+export async function getNetWorthReport(query: Pick<ReportQuery, "fromDate" | "toDate">) {
+  const response = await apiClient.get<NetWorthPoint[]>("/reports/net-worth", {
+    params: query,
+  });
   return response.data;
 }
 

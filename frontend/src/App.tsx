@@ -15,6 +15,9 @@ import { RecurringPage } from "./pages/RecurringPage";
 import { AccountsPage } from "./pages/AccountsPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { InsightsPage } from "./pages/InsightsPage";
+import { RulesPage } from "./pages/RulesPage";
+import { SharedAccountsPage } from "./pages/SharedAccountsPage";
 
 function ProtectedShell() {
   const { isAuthenticated } = useAuth();
@@ -69,7 +72,10 @@ export default function App() {
         <Route path="reports" element={<ReportsPage />} />
         <Route path="recurring" element={<RecurringPage />} />
         <Route path="accounts" element={<AccountsPage />} />
+        <Route path="shared-accounts" element={<SharedAccountsPage />} />
         <Route path="categories" element={<CategoriesPage />} />
+        <Route path="insights" element={<InsightsPage />} />
+        <Route path="rules" element={<RulesPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

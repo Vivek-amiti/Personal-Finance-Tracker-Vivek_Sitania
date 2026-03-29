@@ -69,6 +69,77 @@ namespace PersonalFinanceTracker.Api.Migrations
                     b.ToTable("accounts", (string)null);
                 });
 
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.AccountActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("account_activities", (string)null);
+                });
+
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.AccountMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("InvitedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AccountId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("account_members", (string)null);
+                });
+
             modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.Budget", b =>
                 {
                     b.Property<Guid>("Id")
@@ -492,6 +563,55 @@ namespace PersonalFinanceTracker.Api.Migrations
                     b.ToTable("recurring_transactions", (string)null);
                 });
 
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.Rule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ConditionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Priority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("rules", (string)null);
+                });
+
             modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -544,6 +664,44 @@ namespace PersonalFinanceTracker.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.AccountActivity", b =>
+                {
+                    b.HasOne("PersonalFinanceTracker.Api.Entities.Account", "Account")
+                        .WithMany("Activities")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PersonalFinanceTracker.Api.Entities.User", "User")
+                        .WithMany("AccountActivities")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.AccountMember", b =>
+                {
+                    b.HasOne("PersonalFinanceTracker.Api.Entities.Account", "Account")
+                        .WithMany("Members")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PersonalFinanceTracker.Api.Entities.User", "User")
+                        .WithMany("AccountMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
 
                     b.Navigation("User");
                 });
@@ -660,11 +818,26 @@ namespace PersonalFinanceTracker.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.Rule", b =>
+                {
+                    b.HasOne("PersonalFinanceTracker.Api.Entities.User", "User")
+                        .WithMany("Rules")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.Account", b =>
                 {
+                    b.Navigation("Activities");
+
                     b.Navigation("DestinationTransactions");
 
                     b.Navigation("LinkedGoals");
+
+                    b.Navigation("Members");
 
                     b.Navigation("SourceTransactions");
                 });
@@ -685,6 +858,10 @@ namespace PersonalFinanceTracker.Api.Migrations
 
             modelBuilder.Entity("PersonalFinanceTracker.Api.Entities.User", b =>
                 {
+                    b.Navigation("AccountActivities");
+
+                    b.Navigation("AccountMemberships");
+
                     b.Navigation("Accounts");
 
                     b.Navigation("Budgets");
@@ -694,6 +871,8 @@ namespace PersonalFinanceTracker.Api.Migrations
                     b.Navigation("Goals");
 
                     b.Navigation("RecurringTransactions");
+
+                    b.Navigation("Rules");
 
                     b.Navigation("Transactions");
                 });

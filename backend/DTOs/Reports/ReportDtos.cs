@@ -17,3 +17,17 @@ public sealed record SavingsProgressItem(
     GoalStatus Status,
     DateOnly? TargetDate
 );
+
+public sealed record SavingsRateTrendItem(int Year, int Month, decimal SavingsRate);
+
+public sealed record CategoryTrendPoint(int Year, int Month, decimal Amount);
+
+public sealed record CategoryTrendSeries(string CategoryName, IReadOnlyCollection<CategoryTrendPoint> Points);
+
+public sealed record TrendsReportResponse(
+    IReadOnlyCollection<IncomeExpenseTrendItem> IncomeExpenseTrend,
+    IReadOnlyCollection<SavingsRateTrendItem> SavingsRateTrend,
+    IReadOnlyCollection<CategoryTrendSeries> CategoryTrends
+);
+
+public sealed record NetWorthPoint(int Year, int Month, decimal NetWorth);

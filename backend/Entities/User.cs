@@ -18,4 +18,7 @@ public class User
     public ICollection<Budget> Budgets { get; set; } = new List<Budget>();
     public ICollection<Goal> Goals { get; set; } = new List<Goal>();
     public ICollection<RecurringTransaction> RecurringTransactions { get; set; } = new List<RecurringTransaction>();
+    public ICollection<AccountMember> AccountMemberships { get; set; } = new List<AccountMember>();
+    public ICollection<AccountActivity> AccountActivities { get; set; } = new List<AccountActivity>();
+    public ICollection<Rule> Rules { get; set; } = new List<Rule>();
 }
