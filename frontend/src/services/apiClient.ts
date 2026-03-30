@@ -2,7 +2,8 @@ import axios from "axios";
 import type { AuthResponse } from "../types/models";
 import { clearAuthSession, getAuthEmail, getAuthToken, getRefreshToken, setAuthSession } from "./authStorage";
 
-const baseURL = import.meta.env.VITE_API_URL?.trim() || "http://localhost:5278/api";
+const hostedFallbackApiUrl = window.location.hostname === "localhost" ? "http://localhost:5278/api" : "/api";
+const baseURL = import.meta.env.VITE_API_URL?.trim() || hostedFallbackApiUrl;
 let refreshPromise: Promise<string | null> | null = null;
 
 export const apiClient = axios.create({
